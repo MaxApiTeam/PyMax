@@ -89,6 +89,15 @@ class MessageService:
 
         self._prev = int(time.time() * 1000)
 
+    def _bind_message(self, message: Message, chat_id: int) -> Message:
+        # Only restore the top-level ID. Linked messages may belong to another chat.
+        if message.chat_id is None:
+            message.chat_id = chat_id
+        return bind_api_model(self.app, message)
+
+    def _bind_messages(self, messages: list[Message], chat_id: int) -> list[Message]:
+        return [self._bind_message(message, chat_id) for message in messages]
+
     def _next_cid(self) -> int:
         now = int(time.time() * 1000)
         e = max(now, self._prev + 1)
@@ -329,11 +338,7 @@ class MessageService:
 
         response = await self.app.invoke(Opcode.MSG_GET, frame.to_payload())
         messages = parse_payload_list(response, MessagePayloadKey.MESSAGES, Message)
-        for message in messages:
-            if message.chat_id is None:
-                message.chat_id = chat_id
-
-        return bind_api_models(self.app, messages)
+        return self._bind_messages(messages, chat_id)
 
     async def get_message(
         self,
@@ -383,10 +388,7 @@ class MessageService:
             MessagePayloadKey.MESSAGE,
             Message,
         )
-        if message.chat_id is None:
-            message.chat_id = chat_id
-
-        return bind_api_model(self.app, message)
+        return self._bind_message(message, chat_id)
 
     async def fetch_history(
         self,
@@ -418,11 +420,8 @@ class MessageService:
             Opcode.CHAT_HISTORY,
             payload=frame.to_payload(),
         )
-        messages = bind_api_models(
-            self.app,
-            parse_payload_list(response, MessagePayloadKey.MESSAGES, Message),
-        )
-        return messages
+        messages = parse_payload_list(response, MessagePayloadKey.MESSAGES, Message)
+        return self._bind_messages(messages, chat_id)
 
     async def fetch_comments(
         self,
@@ -689,11 +688,7 @@ class MessageService:
 
         response = await self.app.invoke(Opcode.MSG_GET, frame.to_payload())
         messages = parse_payload_list(response, MessagePayloadKey.MESSAGES, Message)
-        for message in messages:
-            if message.chat_id is None:
-                message.chat_id = chat_id
-
-        return bind_api_models(self.app, messages)
+        return self._bind_messages(messages, chat_id)
 
     async def get_comment(
         self,
@@ -746,10 +741,7 @@ class MessageService:
             MessagePayloadKey.MESSAGE,
             Message,
         )
-        if message.chat_id is None:
-            message.chat_id = chat_id
-
-        return bind_api_model(self.app, message)
+        return self._bind_message(message, chat_id)
 
     async def delete_comment(
         self,
