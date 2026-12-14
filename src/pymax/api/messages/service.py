@@ -422,6 +422,9 @@ class MessageService:
             self.app,
             parse_payload_list(response, MessagePayloadKey.MESSAGES, Message),
         )
+        for message in messages:
+            if message.chat_id is None:
+                message.chat_id = chat_id
         return messages
 
     async def fetch_comments(
