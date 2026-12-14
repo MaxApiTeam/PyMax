@@ -163,6 +163,36 @@ async def test_fetch_history_restores_only_missing_chat_ids() -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("link_type", ["FORWARD", "REPLY"])
+async def test_fetch_history_restores_chat_id_only_on_top_level_messages(link_type: str) -> None:
+    item = message_payload(1, None)
+    item["link"] = {"type": link_type, "chatId": 200, "message": message_payload(2, None)}
+    app = FakeApp([frame({"messages": [item]})])
+
+    (message,) = await app.api.messages.fetch_history(100)
+
+    assert message.chat_id == 100
+    assert message.link is not None
+    assert message.link.chat_id == 200
+    assert message.link.message.chat_id is None
+    assert message.link.message._actions is app.api.messages
+
+
+@pytest.mark.asyncio
+async def test_get_and_edit_comments_restore_chat_id_and_preserve_post_id() -> None:
+    comment = {**message_payload(1, None), "postId": 77}
+    app = FakeApp([frame({"messages": [comment]}), frame({"message": comment})])
+
+    (original,) = await app.api.messages.get_comments(100, 77, [1])
+    edited = await app.api.messages.edit_comment(100, 77, 1, text="edited")
+
+    for message in (original, edited):
+        assert message.chat_id == 100
+        assert message.post_id == 77
+        assert message._actions is app.api.messages
+
+
+@pytest.mark.asyncio
 async def test_get_messages_and_get_message_bind_results_and_restore_chat_id() -> None:
     app = FakeApp(
         [
