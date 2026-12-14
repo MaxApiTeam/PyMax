@@ -1,6 +1,6 @@
 from pymax.api.messages import DateTimeUnion
 from pymax.api.messages.enums import ItemType
-from pymax.api.messages.service import SendAttachments
+from pymax.api.messages.service import ParseMode, SendAttachments
 from pymax.types import (
     CommentsInfoUpdate,
     FileRequest,
@@ -26,6 +26,7 @@ class MessageMixin(IClientProtocol):
         *,
         notify: bool = True,
         send_at: DateTimeUnion | None = None,
+        parse_mode: ParseMode = "markdown",
     ) -> Message:
         """Отправляет сообщение в чат.
 
@@ -38,12 +39,14 @@ class MessageMixin(IClientProtocol):
             send_at: Время отложенной отправки: ``datetime`` для абсолютного
                 времени, ``timedelta`` для задержки или Unix time в секундах
                 как ``int``. ``None`` и ``0`` отправляют сообщение сразу.
+            parse_mode: По умолчанию ``"markdown"``. Укажите ``None``, чтобы отправить
+                текст без разбора Markdown.
 
         Returns:
             Отправленное сообщение.
 
         Raises:
-            ValueError: Если не переданы ни текст, ни вложения.
+            ValueError: Если не переданы ни текст, ни вложения или указан неверный ``parse_mode``.
         """
         return await self._app.api.messages.send_message(
             chat_id,
@@ -52,6 +55,7 @@ class MessageMixin(IClientProtocol):
             attachments,
             notify=notify,
             send_at=send_at,
+            parse_mode=parse_mode,
         )
 
     async def get_message(

@@ -4,7 +4,7 @@ import asyncio
 import time
 from collections.abc import Sequence
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, TypeAlias, TypeVar
+from typing import TYPE_CHECKING, Literal, TypeAlias, TypeVar
 
 from pymax.api.binding import bind_api_model, bind_api_models
 from pymax.api.response import (
@@ -76,6 +76,7 @@ if TYPE_CHECKING:
 
 SendAttachment: TypeAlias = Photo | File | Video | Poll | Voice | VideoNote
 SendAttachments: TypeAlias = Sequence[SendAttachment] | None
+ParseMode: TypeAlias = Literal["markdown"] | None
 DateTimeUnion: TypeAlias = datetime | timedelta | int
 
 T = TypeVar("T")
@@ -103,6 +104,7 @@ class MessageService:
         attachments: SendAttachments,
         *,
         delayed_attributes: DelayedAttributes | None = None,
+        parse_mode: ParseMode = "markdown",
     ) -> tuple[
         SendMessagePayloadMessage,
         list[
@@ -112,10 +114,13 @@ class MessageService:
         if not text and not attachments:
             raise ValueError("Either text or attachments must be provided")
 
-        if text:
+        if parse_mode not in ("markdown", None):
+            raise ValueError("parse_mode must be 'markdown' or None")
+
+        if text and parse_mode == "markdown":
             clean_text, elements = Formatter.format_markdown(text)
         else:
-            clean_text, elements = None, []
+            clean_text, elements = text or None, []
 
         attaches = await self._upload_attachments(attachments)
 
@@ -244,6 +249,7 @@ class MessageService:
         *,
         notify: bool = True,
         send_at: DateTimeUnion | None = None,
+        parse_mode: ParseMode = "markdown",
     ) -> Message:
         logger.info("sending message chat_id=%s text_len=%s", chat_id, len(text) if text else 0)
 
@@ -251,6 +257,7 @@ class MessageService:
             text,
             reply_to,
             attachments,
+            parse_mode=parse_mode,
             delayed_attributes=DelayedAttributes(
                 time_to_fire=self._convert_time(send_at),
                 notify_sender=notify,

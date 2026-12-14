@@ -43,6 +43,18 @@ async def test_send_message_formats_markdown_uploads_attachments_and_binds_resul
 
 
 @pytest.mark.asyncio
+async def test_send_message_preserves_plain_text_without_markdown() -> None:
+    text = "**Booking** https://example.com/book?ref=_A&slot=_B"
+    app = FakeApp([frame(message_payload(text=text))])
+
+    await app.api.messages.send_message(100, text, parse_mode=None)
+
+    message = app.calls[0].payload["message"]
+    assert message["text"] == text
+    assert message["elements"] == []
+
+
+@pytest.mark.asyncio
 async def test_send_message_raises_when_attachment_upload_fails() -> None:
     app = FakeApp()
     app.api.uploads.photo_result = None
