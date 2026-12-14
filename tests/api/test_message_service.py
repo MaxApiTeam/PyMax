@@ -150,6 +150,19 @@ async def test_fetch_history_builds_payload_and_parses_messages(
 
 
 @pytest.mark.asyncio
+async def test_fetch_history_restores_only_missing_chat_ids() -> None:
+    missing = message_payload(1)
+    del missing["chatId"]
+    items = [missing, message_payload(2, None), message_payload(3, 200)]
+    app = FakeApp([frame({MessagePayloadKey.MESSAGES.value: items})])
+
+    messages = await app.api.messages.fetch_history(100)
+
+    assert [message.chat_id for message in messages] == [100, 100, 200]
+    assert all(message._actions is app.api.messages for message in messages)
+
+
+@pytest.mark.asyncio
 async def test_get_messages_and_get_message_bind_results_and_restore_chat_id() -> None:
     app = FakeApp(
         [
