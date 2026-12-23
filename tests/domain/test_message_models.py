@@ -2,9 +2,12 @@ from __future__ import annotations
 
 from pymax.types.domain import (
     AudioAttachment,
+    InlineKeyboardAttachment,
     Message,
     PollAttachment,
+    StickerAttachment,
     UnknownAttachment,
+    UnknownButton,
     VideoAttachment,
 )
 from tests.conftest import message_payload
@@ -139,3 +142,72 @@ def test_message_elements_accept_missing_length_and_attribute_url() -> None:
     assert element.length is None
     assert element.attributes is not None
     assert element.attributes.url is None
+
+
+def test_message_accepts_unknown_inline_keyboard_button() -> None:
+    payload = message_payload(1, 100)
+    payload["attaches"] = [
+        {
+            "_type": "INLINE_KEYBOARD",
+            "callbackId": "callback-1",
+            "keyboard": {
+                "buttons": [
+                    [{"type": "INLINE_KEY", "text": "key"}],
+                ],
+            },
+        }
+    ]
+
+    message = Message.model_validate(payload)
+
+    attach = message.attaches[0]
+    assert isinstance(attach, InlineKeyboardAttachment)
+    button = attach.keyboard.buttons[0][0]
+    assert isinstance(button, UnknownButton)
+    assert button.type == "INLINE_KEY"
+    assert button.model_extra == {"text": "key"}
+
+
+def test_message_accepts_callback_button_without_intent() -> None:
+    payload = message_payload(1, 100)
+    payload["attaches"] = [
+        {
+            "_type": "INLINE_KEYBOARD",
+            "callbackId": "callback-1",
+            "keyboard": {
+                "buttons": [
+                    [{"type": "CALLBACK", "text": "Акриловый камень", "payload": "nav:stone"}],
+                ],
+            },
+        }
+    ]
+
+    message = Message.model_validate(payload)
+
+    button = message.attaches[0].keyboard.buttons[0][0]
+    assert button.type == "CALLBACK"
+    assert button.intent is None
+    assert button.payload == "nav:stone"
+
+
+def test_message_accepts_sticker_without_time() -> None:
+    payload = message_payload(1, 100)
+    payload["attaches"] = [
+        {
+            "_type": "STICKER",
+            "url": "https://example.com/sticker.png",
+            "stickerId": 546741,
+            "width": 170,
+            "stickerType": "STATIC",
+            "audio": False,
+            "height": 170,
+        }
+    ]
+
+    message = Message.model_validate(payload)
+
+    sticker = message.attaches[0]
+    assert isinstance(sticker, StickerAttachment)
+    assert sticker.time is None
+    assert sticker.sticker_id == 546741
+    assert sticker.url == "https://example.com/sticker.png"
