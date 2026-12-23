@@ -5,6 +5,7 @@ from pymax.types.domain import (
     InlineKeyboardAttachment,
     Message,
     PollAttachment,
+    StickerAttachment,
     UnknownAttachment,
     UnknownButton,
     VideoAttachment,
@@ -187,3 +188,26 @@ def test_message_accepts_callback_button_without_intent() -> None:
     assert button.type == "CALLBACK"
     assert button.intent is None
     assert button.payload == "nav:stone"
+
+
+def test_message_accepts_sticker_without_time() -> None:
+    payload = message_payload(1, 100)
+    payload["attaches"] = [
+        {
+            "_type": "STICKER",
+            "url": "https://example.com/sticker.png",
+            "stickerId": 546741,
+            "width": 170,
+            "stickerType": "STATIC",
+            "audio": False,
+            "height": 170,
+        }
+    ]
+
+    message = Message.model_validate(payload)
+
+    sticker = message.attaches[0]
+    assert isinstance(sticker, StickerAttachment)
+    assert sticker.time is None
+    assert sticker.sticker_id == 546741
+    assert sticker.url == "https://example.com/sticker.png"
