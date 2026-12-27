@@ -29,17 +29,6 @@ class MsgpackPayloadCodec:
             return b""
         return msgpack.packb(self._to_msgpack_value(payload), use_bin_type=True) or b""
 
-    def _unpack_stream(
-        self, payload_bytes: bytes, *, raw: bool
-    ) -> list[Any]:  # TODO: deprecate? idk
-        unpacker = msgpack.Unpacker(
-            raw=raw,
-            strict_map_key=False,
-            ext_hook=self._decode_ext,
-        )
-        unpacker.feed(payload_bytes)
-        return list(unpacker)
-
     def _decode_ext(self, code: int, data: bytes) -> Any:
         if code != self.WRAPPED_VALUE_EXT_CODE:
             return msgpack.ExtType(code, data)
@@ -132,7 +121,9 @@ class TcpPayloadDecoder:
             if self.compression is None:
                 raise ValueError("LZ4-compressed TCP payload without a decoder")
             try:
-                payload_bytes = self.compression.decompress(payload_bytes)
+                payload_bytes = self.compression.decompress(
+                    payload_bytes, max_output=len(payload_bytes) * flags
+                )
                 logger.debug("tcp payload decompressed cof=%s", flags)
             except ValueError:
                 logger.debug("tcp payload decompression failed cof=%s", flags, exc_info=True)

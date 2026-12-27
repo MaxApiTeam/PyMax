@@ -24,10 +24,10 @@ class Lz4BlockCompression:
             if lit_len > 0:
                 if pos + lit_len > len(src):
                     raise ValueError("LZ4: literal length out of bounds")
+                if len(dst) + lit_len > max_output:
+                    raise ValueError("LZ4: output too large")
                 dst.extend(src[pos : pos + lit_len])
                 pos += lit_len
-                if len(dst) > max_output:
-                    raise ValueError("LZ4: output too large")
 
             if pos >= len(src):
                 break
@@ -53,12 +53,11 @@ class Lz4BlockCompression:
             match_pos = len(dst) - offset
             if match_pos < 0:
                 raise ValueError("LZ4: match out of bounds")
+            if len(dst) + match_len > max_output:
+                raise ValueError("LZ4: output too large")
 
             for i in range(match_len):
                 dst.append(dst[match_pos + (i % offset)])
-
-            if len(dst) > max_output:
-                raise ValueError("LZ4: output too large")
 
         return bytes(dst)
 

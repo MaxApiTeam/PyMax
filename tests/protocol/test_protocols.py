@@ -155,7 +155,8 @@ def test_tcp_payload_decoder_preserves_unknown_extensions() -> None:
     assert isinstance(decoded["extension"], msgpack.ExtType)
 
 
-def test_tcp_payload_decoder_decompresses_lz4_for_compression_factor_four() -> None:
+@pytest.mark.parametrize("flags", [4, 0x80, 0xFE])
+def test_tcp_payload_decoder_decompresses_lz4_for_compression_factor(flags: int) -> None:
     # This is a raw LZ4 block produced by the official-compatible compressor.
     # Its first byte is 0xF4, which MsgPack reads as -12 when decompression is
     # incorrectly skipped for cof=4.
@@ -169,7 +170,7 @@ def test_tcp_payload_decoder_decompresses_lz4_for_compression_factor_four() -> N
         compression=Lz4BlockCompression(),
     )
 
-    decoded = decoder.decode(compressed, flags=4)
+    decoded = decoder.decode(compressed, flags=flags)
 
     assert decoded == {
         "prefix": "xx",
@@ -177,6 +178,44 @@ def test_tcp_payload_decoder_decompresses_lz4_for_compression_factor_four() -> N
         "tail": "y" * 42,
         "repeat": "ABCD" * 26,
     }
+
+
+@pytest.mark.parametrize("payload_size", [5_242_879, 5_242_880, 5_242_881])
+def test_tcp_protocol_decompresses_lz4_at_five_megabyte_boundary(payload_size: int) -> None:
+    # This map's MessagePack envelope occupies 11 bytes with a bin32 value.
+    expected = {"data": b"x" * (payload_size - 11)}
+    payload_bytes = msgpack.packb(expected, use_bin_type=True)
+    assert len(payload_bytes) == payload_size
+
+    # A raw LZ4 block containing one literal sequence and no matches.
+    extra_length = len(payload_bytes) - 15
+    compressed = (
+        b"\xf0" + b"\xff" * (extra_length // 255) + bytes([extra_length % 255]) + payload_bytes
+    )
+    protocol = TcpProtocol()
+    packet = protocol.framer.pack(
+        ver=10,
+        cmd=Command.RESPONSE,
+        seq=1,
+        opcode=Opcode.CHAT_HISTORY,
+        flags=1,
+        payload_bytes=compressed,
+    )
+
+    assert protocol.decode(packet).payload == expected
+
+
+def test_tcp_payload_decoder_rejects_lz4_exceeding_compression_factor_bound() -> None:
+    # 19 compressed bytes expand to a 108-byte MessagePack map: {"data": "x" * 100}.
+    compressed = bytes.fromhex("9f81a464617461d9647801004b507878787878")
+    decoder = TcpPayloadDecoder(
+        serializer=MsgpackPayloadCodec(),
+        compression=Lz4BlockCompression(),
+    )
+
+    assert decoder.decode(compressed, flags=6) == {"data": "x" * 100}
+    with pytest.raises(ValueError, match="LZ4: output too large"):
+        decoder.decode(compressed, flags=5)
 
 
 def test_tcp_payload_decoder_decompresses_zstd() -> None:
@@ -205,3 +244,18 @@ def test_lz4_decompresses_literals_and_rejects_invalid_blocks() -> None:
 
     with pytest.raises(ValueError, match="zero offset"):
         compression.decompress(bytes([0x01, 0x00, 0x00]))
+
+
+@pytest.mark.parametrize(
+    ("compressed", "expected"),
+    [
+        (b"\x50hello", b"hello"),
+        (b"\x14a\x01\x00\x50aaaaa", b"a" * 14),
+    ],
+)
+def test_lz4_enforces_output_limit(compressed: bytes, expected: bytes) -> None:
+    compression = Lz4BlockCompression()
+
+    assert compression.decompress(compressed, max_output=len(expected)) == expected
+    with pytest.raises(ValueError, match="LZ4: output too large"):
+        compression.decompress(compressed, max_output=len(expected) - 1)
