@@ -2,13 +2,12 @@ from __future__ import annotations
 
 from pymax.types.domain import (
     AudioAttachment,
-    InlineKeyboardAttachment,
     Message,
     PollAttachment,
-    StickerAttachment,
     UnknownAttachment,
     VideoAttachment,
 )
+from pymax.types.domain.attachments import InlineKeyboardAttachment, StickerAttachment
 from tests.conftest import message_payload
 
 
@@ -108,6 +107,29 @@ def test_video_attachment_accepts_missing_duration() -> None:
     assert attach.video_id == 42
 
 
+def test_message_accepts_sticker_attachment_without_time() -> None:
+    payload = message_payload(1, 100)
+    payload["attaches"] = [
+        {
+            "_type": "STICKER",
+            "stickerId": 1,
+            "url": "https://example.test/sticker.png",
+            "width": 512,
+            "height": 512,
+            "stickerType": "STATIC",
+            "audio": False,
+            "authorType": "USER",
+        }
+    ]
+
+    message = Message.model_validate(payload)
+
+    attach = message.attaches[0]
+    assert isinstance(attach, StickerAttachment)
+    assert attach.sticker_id == 1
+    assert attach.time is None
+
+
 def test_poll_attachment_parses_vote_details() -> None:
     payload = message_payload(1, 100)
     payload["attaches"] = [
@@ -158,26 +180,3 @@ def test_message_elements_accept_missing_length_and_attribute_url() -> None:
     assert element.length is None
     assert element.attributes is not None
     assert element.attributes.url is None
-
-
-def test_message_accepts_sticker_attachment_without_time() -> None:
-    payload = message_payload(1, 100)
-    payload["attaches"] = [
-        {
-            "_type": "STICKER",
-            "stickerId": 1,
-            "url": "https://example.test/sticker.png",
-            "width": 512,
-            "height": 512,
-            "stickerType": "STATIC",
-            "audio": False,
-            "authorType": "USER",
-        }
-    ]
-
-    message = Message.model_validate(payload)
-
-    attach = message.attaches[0]
-    assert isinstance(attach, StickerAttachment)
-    assert attach.sticker_id == 1
-    assert attach.time is None
