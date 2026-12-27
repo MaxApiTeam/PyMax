@@ -7,6 +7,7 @@ from pymax.api.uploads.payloads import AttachPhotoPayload
 from pymax.exceptions import UploadError
 from pymax.files import File, Photo, Video, Voice
 from pymax.protocol import Opcode
+from pymax.types import Message
 from pymax.types.domain.attachments import VideoRequest
 from tests.conftest import FakeApp, frame, message_payload
 
@@ -40,6 +41,23 @@ async def test_send_message_formats_markdown_uploads_attachments_and_binds_resul
     assert sent["message"]["link"] == {"type": "REPLY", "messageId": 44}
     assert sent["message"]["elements"][0]["type"] == "STRONG"
     assert sent["message"]["attaches"][0]["photoToken"] == "photo-token"
+
+
+@pytest.mark.parametrize("method", ["send_message", "answer", "reply"])
+@pytest.mark.asyncio
+async def test_sending_without_formatting_preserves_literal_text(method: str) -> None:
+    text = "**literal** foo*bar*baz [link](https://example.com)"
+    app = FakeApp([frame(message_payload(55, 100, text))])
+
+    if method == "send_message":
+        await app.api.messages.send_message(100, text, format_text=False)
+    else:
+        message = Message.model_validate(message_payload(10, 100)).bind(app.api.messages)
+        await getattr(message, method)(text, format_text=False)
+
+    sent = app.calls[0].payload["message"]
+    assert sent["text"] == text
+    assert sent["elements"] == []
 
 
 @pytest.mark.asyncio

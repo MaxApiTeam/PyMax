@@ -250,6 +250,7 @@ class Message(CamelModel):
         *,
         notify: bool = True,
         send_at: DateTimeUnion | None = None,
+        format_text: bool = True,
     ) -> Message:
         """Отправляет ответ в тот же чат или ветку комментариев.
 
@@ -281,6 +282,7 @@ class Message(CamelModel):
                 reply_to=self.id,
                 attachments=attachments,
                 notify=notify,
+                format_text=format_text,
             )
             if message.chat_id is None:
                 message.chat_id = chat_id
@@ -296,6 +298,7 @@ class Message(CamelModel):
             attachments=attachments,
             notify=notify,
             send_at=send_at,
+            format_text=format_text,
         )
 
     async def answer(
@@ -306,6 +309,7 @@ class Message(CamelModel):
         *,
         notify: bool = True,
         send_at: DateTimeUnion | None = None,
+        format_text: bool = True,
     ) -> Message:
         """Отправляет сообщение в тот же чат или ветку комментариев.
 
@@ -339,6 +343,7 @@ class Message(CamelModel):
                 reply_to=reply_to,
                 attachments=attachments,
                 notify=notify,
+                format_text=format_text,
             )
             if message.chat_id is None:
                 message.chat_id = chat_id
@@ -354,6 +359,7 @@ class Message(CamelModel):
             attachments=attachments,
             notify=notify,
             send_at=send_at,
+            format_text=format_text,
         )
 
     async def forward(

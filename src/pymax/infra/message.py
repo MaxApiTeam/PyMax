@@ -26,6 +26,7 @@ class MessageMixin(IClientProtocol):
         *,
         notify: bool = True,
         send_at: DateTimeUnion | None = None,
+        format_text: bool = True,
     ) -> Message:
         """Отправляет сообщение в чат.
 
@@ -52,6 +53,7 @@ class MessageMixin(IClientProtocol):
             attachments,
             notify=notify,
             send_at=send_at,
+            format_text=format_text,
         )
 
     async def get_message(

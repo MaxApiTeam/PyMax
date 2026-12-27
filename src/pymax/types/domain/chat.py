@@ -161,6 +161,7 @@ class Chat(CamelModel):
         attachments: SendAttachments = None,
         *,
         notify: bool = True,
+        format_text: bool = True,
     ) -> Message:
         """Отправляет сообщение в этот чат.
 
@@ -184,6 +185,7 @@ class Chat(CamelModel):
             reply_to=reply_to,
             attachments=attachments,
             notify=notify,
+            format_text=format_text,
         )
 
     async def history(

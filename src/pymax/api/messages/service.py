@@ -103,6 +103,7 @@ class MessageService:
         attachments: SendAttachments,
         *,
         delayed_attributes: DelayedAttributes | None = None,
+        format_text: bool = True,
     ) -> tuple[
         SendMessagePayloadMessage,
         list[
@@ -112,10 +113,10 @@ class MessageService:
         if not text and not attachments:
             raise ValueError("Either text or attachments must be provided")
 
-        if text:
+        if text and format_text:
             clean_text, elements = Formatter.format_markdown(text)
         else:
-            clean_text, elements = None, []
+            clean_text, elements = text or None, []
 
         attaches = await self._upload_attachments(attachments)
 
@@ -244,6 +245,7 @@ class MessageService:
         *,
         notify: bool = True,
         send_at: DateTimeUnion | None = None,
+        format_text: bool = True,
     ) -> Message:
         logger.info("sending message chat_id=%s text_len=%s", chat_id, len(text) if text else 0)
 
@@ -257,6 +259,7 @@ class MessageService:
             )
             if send_at
             else None,
+            format_text=format_text,
         )
 
         frame = SendMessagePayload(
@@ -651,8 +654,14 @@ class MessageService:
         attachments: SendAttachments = None,
         *,
         notify: bool = True,
+        format_text: bool = True,
     ) -> Message:
-        message, attaches = await self._prepare_message(text, reply_to, attachments)
+        message, attaches = await self._prepare_message(
+            text,
+            reply_to,
+            attachments,
+            format_text=format_text,
+        )
 
         frame = SendCommentPayload(
             chat_id=chat_id,
