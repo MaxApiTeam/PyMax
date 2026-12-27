@@ -17,9 +17,7 @@ def test_max_api_error_without_message_keeps_error_code() -> None:
 
 
 def test_max_api_error_partial_message_fields() -> None:
-    error = MaxApiError.model_validate(
-        {"error": "user.not.found", "title": "Не найдено"}
-    )
+    error = MaxApiError.model_validate({"error": "user.not.found", "title": "Не найдено"})
 
     assert error.error == "user.not.found"
     assert error.title == "Не найдено"
