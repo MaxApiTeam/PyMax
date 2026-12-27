@@ -16,6 +16,9 @@ class VideoAttachment(CamelModel):
     Example:
         .. code-block:: python
 
+           if message.chat_id is None:
+               return
+
            for attach in message.attaches:
                if isinstance(attach, VideoAttachment):
                    video = await client.get_video_by_id(

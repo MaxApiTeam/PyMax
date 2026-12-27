@@ -9,6 +9,7 @@ from pymax.types.domain import (
     VideoAttachment,
 )
 from pymax.types.domain.attachments import InlineKeyboardAttachment, StickerAttachment
+from pymax.types.domain.message import MessageLink
 from tests.conftest import message_payload
 
 
@@ -181,6 +182,16 @@ def test_message_elements_accept_missing_length_and_attribute_url() -> None:
     assert element.length is None
     assert element.attributes is not None
     assert element.attributes.url is None
+
+
+def test_message_link_does_not_infer_source_chat_from_nested_message() -> None:
+    nested = message_payload(5, 200)
+    link = MessageLink.model_validate({"message": nested})
+
+    assert link.chat_id is None
+    assert link.message.chat_id == 200
+    assert MessageLink.model_validate({"message": nested, "chatId": None}).chat_id is None
+    assert MessageLink.model_validate({"message": nested, "chatId": 0}).chat_id == 0
 
 
 def test_message_link_reply_without_chat_id_is_accepted() -> None:

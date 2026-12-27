@@ -52,7 +52,7 @@ Link: TypeAlias = Annotated["ReplyLink | ForwardLink", Field(discriminator="type
 
 class MessageLink(CamelModel):
     message: Message
-    chat_id: int
+    chat_id: int | None = None
 
 
 class ReactionCounter(CamelModel):
@@ -113,8 +113,6 @@ class ReplyLink(MessageLink):
     """
 
     type: Literal[LinkType.REPLY] = LinkType.REPLY
-    message: Message
-    chat_id: int | None = None
 
 
 class ForwardLink(MessageLink):
@@ -131,8 +129,6 @@ class ForwardLink(MessageLink):
     """
 
     type: Literal[LinkType.FORWARD] = LinkType.FORWARD
-    message: Message
-    chat_id: int | None = None
     chat_name: str | None = None
     chat_link: str | None = None
     chat_access_type: AccessType | None = None
