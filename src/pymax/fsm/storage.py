@@ -44,7 +44,7 @@ class InMemoryFSMStorage:
         client: BaseClient,
         event: Message,
     ) -> FSMContext | None:
-        if not event.chat_id or not event.sender:
+        if event.chat_id is None or event.sender is None:
             return None
 
         key = self.resolve_key(client, event)

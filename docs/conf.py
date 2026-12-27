@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import re
 import sys
+from html import escape
 from pathlib import Path
 from typing import Any
+
+from sphinx import addnodes
 
 
 def skip_pydantic_members(
@@ -119,7 +123,7 @@ autodoc_default_options = {
 autodoc_typehints_format = "short"
 autodoc_member_order = "bysource"
 autodoc_typehints = "description"
-autodoc_class_signature = "separated"
+autodoc_class_signature = "mixed"
 # -- Napoleon ----------------------------------------------------------------
 
 napoleon_google_docstring = True
@@ -153,5 +157,67 @@ html_theme_options = {
 }
 
 
+def fix_viewcode_backlinks(
+    app: Any,
+    pagename: str,
+    templatename: str,
+    context: dict[str, Any],
+    doctree: Any,
+) -> None:
+    if not pagename.startswith("_modules/") or "body" not in context:
+        return
+
+    module = pagename.removeprefix("_modules/").replace("/", ".")
+    objects = {
+        name: (docname, anchor)
+        for name, _, _, docname, anchor, _ in app.env.get_domain("py").get_objects()
+    }
+
+    def replace_link(match: re.Match[str]) -> str:
+        fullname = f"{module}.{match[2]}"
+        target = objects.get(fullname)
+        if target is None:
+            # Autodoc records canonical aliases for classes, but not methods.
+            parent, _, member = fullname.rpartition(".")
+            if parent in objects:
+                _, anchor = objects[parent]
+                target = objects.get(f"{anchor}.{member}")
+        if target is None:
+            return match[0]
+        docname, anchor = target
+        uri = app.builder.get_relative_uri(pagename, docname)
+        return f'{match[1]}{escape(uri)}#{escape(anchor)}"'
+
+    # Viewcode assumes one public module name per source module. Our public
+    # aliases span pymax, pymax.auth and pymax.dispatch; use the canonical
+    # Python-domain target to retain each object's actual documented anchor.
+    context["body"] = re.sub(
+        r'(<div class="viewcode-block" id="([^"]+)">\n<a class="viewcode-back" href=")[^"]+"',
+        replace_link,
+        context["body"],
+    )
+
+
+def resolve_type_references(app: Any, doctree: Any) -> None:
+    """Link type parameters shared by several modules to their common definitions."""
+    for ref in doctree.findall(addnodes.pending_xref):
+        if ref.get("refdomain") != "py":
+            continue
+        target = ref["reftarget"]
+        name = target.rsplit(".", 1)[-1]
+        if target in {"type", "builtins.type"}:
+            # Avoid a suffix match against model attributes called "type".
+            ref["reftarget"] = "type"
+            ref.attributes.pop("refspecific", None)
+        elif name in {"ClientT", "ClientT_contra", "EventT", "_EventT"}:
+            ref["reftarget"] = name.lstrip("_").removesuffix("_contra")
+        elif target == "BaseClient":
+            ref["reftarget"] = "pymax.base.BaseClient"
+        elif target == "~P":
+            ref["reftarget"] = "pymax.integrations.dishka.P"
+
+
 def setup(app: Any) -> None:
+    app.connect("doctree-read", resolve_type_references)
     app.connect("autodoc-skip-member", skip_pydantic_members)
+    app.connect("html-page-context", fix_viewcode_backlinks)

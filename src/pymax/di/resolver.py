@@ -16,7 +16,7 @@ async def resolve_fsm(ctx: DiContext) -> FSMContext | None:
     if not isinstance(ctx.event, Message):
         raise ValueError("Fsm is not currently working for non-message handlers.")
 
-    if not ctx.event.chat_id or not ctx.event.sender:
+    if ctx.event.chat_id is None or ctx.event.sender is None:
         logger.warning("Not enough data in message event. Skipping fsm")
         return None
 

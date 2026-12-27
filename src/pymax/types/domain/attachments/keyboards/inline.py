@@ -16,7 +16,7 @@ class CallbackButton(BaseButton):
     type: Literal[ButtonType.CALLBACK] = ButtonType.CALLBACK
     text: str
     payload: str
-    intent: str
+    intent: str | None = None
 
 
 class LinkButton(BaseButton):

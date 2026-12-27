@@ -95,7 +95,10 @@ class VersionCatalog:
 
     def _load_fingerprints(self) -> dict[str, Any]:
         with self.path.open("r", encoding="utf-8") as f:
-            return json.load(f)
+            data = json.load(f)
+        if not isinstance(data, dict):
+            raise ValueError("Expected a mapping of versions to fingerprints")
+        return data
 
     def _convert_data(self) -> dict[str, ApkBuildFingerprint]:
         versions: dict[str, ApkBuildFingerprint] = {}

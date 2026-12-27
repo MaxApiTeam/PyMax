@@ -7,6 +7,11 @@ Account
 Методы аккаунта работают с профилем текущего пользователя, папками чатов,
 активными сессиями и выходом из аккаунта. Они доступны напрямую на клиенте.
 
+Примеры — фрагменты программы из :doc:`getting-started`: зарегистрируйте
+``on_start`` до запуска клиента, а отдельные вызовы с ``await`` выполняйте
+в async-функции после подключения. Сигнатуры: :doc:`api/methods`;
+модель профиля: :doc:`types/profile`.
+
 Профиль
 -------
 
@@ -28,6 +33,29 @@ Account
        last_name="PyMax",
        description="Testing Max API",
    )
+
+.. rubric:: Настройки приватности
+
+:meth:`pymax.Client.change_profile_settings` принимает
+:class:`~pymax.PrivacySettingsUpdate` и изменяет только заполненные поля:
+
+.. code-block:: python
+
+   from pymax import PrivacyAccess, PrivacySettingsUpdate
+
+   await client.change_profile_settings(
+       PrivacySettingsUpdate(
+           search_by_phone=PrivacyAccess.CONTACTS,
+           incoming_calls=PrivacyAccess.ALL,
+           chat_invites=PrivacyAccess.NOBODY,
+           phone_number_visibility=PrivacyAccess.CONTACTS,
+           hide_online_status=True,
+           safe_content_only=True,
+       )
+   )
+
+После успешного запроса сохраняется новый ``config_hash`` сессии.
+Все настройки и значения доступа: :doc:`types/privacy_settings`.
 
 Фотография профиля
 ------------------

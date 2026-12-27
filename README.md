@@ -60,6 +60,7 @@ pip install git+https://github.com/MaxApiTeam/PyMax.git
 
 `Client` использует TCP-соединение. При первом запуске PyMax попросит SMS-код
 и сохранит сессию в SQLite-файл; дальше этот файл используется автоматически.
+Ниже полная программа: замените телефон своим номером.
 
 ```python
 import asyncio
@@ -100,7 +101,7 @@ if __name__ == "__main__":
 
 ## WebClient
 
-`WebClient` использует WebSocket и QR-авторизацию:
+`WebClient` использует WebSocket и QR-авторизацию. Ниже полная программа:
 
 ```python
 import asyncio
@@ -121,7 +122,9 @@ asyncio.run(client.start())
 ## Роутеры
 
 Обработчики можно регистрировать на клиенте или вынести в отдельный роутер.
-Handler всегда принимает событие и клиента: `(event, client)`.
+Первые аргументы handler-а — событие и клиент: `(event, client)`.
+Фрагмент ниже создает клиента и подключает роутер. Затем вызовите
+`await client.start()` внутри async-функции, как в быстром старте выше.
 
 ```python
 from pymax import Client, ClientRouter, Message
@@ -139,13 +142,21 @@ client = Client(phone="+79990000000", work_dir="cache")
 client.include_router(router)
 ```
 
+После запуска команда `/start` получает ответ «Готово».
+
 ## Куда дальше
 
 - [Getting Started](docs/getting-started.rst) - первый запуск и сессии.
-- [Client](docs/client.rst) - жизненный цикл клиента, reconnect и sync-state.
-- [Router](docs/router.rst) - роутеры, фильтры, middleware и raw events.
+- [Client](docs/client.rst) - выбор клиента и обзор его API.
+- [Жизненный цикл](docs/client-lifecycle.rst) - подключение, reconnect и завершение.
+- [Сессии](docs/sessions.rst) - хранение token и sync-state.
+- [Авторизация клиента](docs/client-auth.rst) - SMS, QR и повторный вход.
+- [Router](docs/router.rst) - роутеры, порядок обработчиков и raw events.
+- [Фильтры](docs/filters.rst) и [middleware](docs/middleware.rst) - выбор событий
+  и общая логика обработчиков.
 - [FSM](docs/fsm.rst) - состояния и данные диалога.
 - [DI и Dishka](docs/di.rst) - зависимости обработчиков.
+- [Examples](docs/examples.rst) - полные программы и фрагменты по задачам.
 - [Messages](docs/messages.rst) - сообщения, реакции, история и вложения.
 - [Stories](docs/stories.rst) - публикация и чтение сторис.
 - [Files](docs/files.rst) - отправка и скачивание файлов.
@@ -164,9 +175,22 @@ uv sync --all-groups
 uv run pre-commit install
 uv run pre-commit run --all-files
 uv run pytest
+uv run pyright
+uv run mypy src
 uv run python -c "import pymax; print(pymax.__all__)"
 uv run sphinx-build -b html docs docs/_build/html
 ```
+
+Для работы только над документацией достаточно `uv sync --group docs`.
+Группа `docs` включает Dishka для генерации справочника интеграции. Sphinx
+сообщает о проблемах сборки в предупреждениях. Для полной проверки ссылок
+на типы и объекты используйте строгий режим:
+
+```bash
+uv run sphinx-build -n -W --keep-going -b html docs docs/_build/html
+```
+
+Для проверки ссылок на стандартную библиотеку Sphinx нужен доступ к `docs.python.org`.
 
 ## Ссылки
 

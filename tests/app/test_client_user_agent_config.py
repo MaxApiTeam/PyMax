@@ -33,5 +33,6 @@ async def test_web_client_config_restores_only_generated_user_agent_from_session
     generated_config = await generated_client._prepare_config()
     explicit_config = await explicit_client._prepare_config()
 
+    assert generated_config.device.user_agent.screen == "1080x1920 1.0x"
     assert generated_config.restore_user_agent_from_session is True
     assert explicit_config.restore_user_agent_from_session is False

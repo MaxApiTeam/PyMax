@@ -89,6 +89,15 @@ class MessageService:
 
         self._prev = int(time.time() * 1000)
 
+    def _bind_message(self, message: Message, chat_id: int) -> Message:
+        # Only restore the top-level ID. Linked messages may belong to another chat.
+        if message.chat_id is None:
+            message.chat_id = chat_id
+        return bind_api_model(self.app, message)
+
+    def _bind_messages(self, messages: list[Message], chat_id: int) -> list[Message]:
+        return [self._bind_message(message, chat_id) for message in messages]
+
     def _next_cid(self) -> int:
         now = int(time.time() * 1000)
         e = max(now, self._prev + 1)
@@ -103,6 +112,7 @@ class MessageService:
         attachments: SendAttachments,
         *,
         delayed_attributes: DelayedAttributes | None = None,
+        format_text: bool = True,
     ) -> tuple[
         SendMessagePayloadMessage,
         list[
@@ -112,10 +122,11 @@ class MessageService:
         if not text and not attachments:
             raise ValueError("Either text or attachments must be provided")
 
-        if text:
+        clean_text: str | None
+        if text and format_text:
             clean_text, elements = Formatter.format_markdown(text)
         else:
-            clean_text, elements = None, []
+            clean_text, elements = text or None, []
 
         attaches = await self._upload_attachments(attachments)
 
@@ -141,6 +152,7 @@ class MessageService:
         if not attachments:
             return result
 
+        upload_result: AttachPhotoPayload | VideoAttachPayload | AttachFilePayload
         for attachment in attachments:
             if isinstance(attachment, Voice):
                 upload_result = await self.app.api.uploads.upload_voice(attachment)
@@ -244,10 +256,11 @@ class MessageService:
         *,
         notify: bool = True,
         send_at: DateTimeUnion | None = None,
+        format_text: bool = True,
     ) -> Message:
         logger.info("sending message chat_id=%s text_len=%s", chat_id, len(text) if text else 0)
 
-        message, attaches = await self._prepare_message(
+        outgoing, attaches = await self._prepare_message(
             text,
             reply_to,
             attachments,
@@ -257,11 +270,12 @@ class MessageService:
             )
             if send_at
             else None,
+            format_text=format_text,
         )
 
         frame = SendMessagePayload(
             chat_id=chat_id,
-            message=message,
+            message=outgoing,
             notify=notify,
         )
 
@@ -329,11 +343,7 @@ class MessageService:
 
         response = await self.app.invoke(Opcode.MSG_GET, frame.to_payload())
         messages = parse_payload_list(response, MessagePayloadKey.MESSAGES, Message)
-        for message in messages:
-            if message.chat_id is None:
-                message.chat_id = chat_id
-
-        return bind_api_models(self.app, messages)
+        return self._bind_messages(messages, chat_id)
 
     async def get_message(
         self,
@@ -383,10 +393,7 @@ class MessageService:
             MessagePayloadKey.MESSAGE,
             Message,
         )
-        if message.chat_id is None:
-            message.chat_id = chat_id
-
-        return bind_api_model(self.app, message)
+        return self._bind_message(message, chat_id)
 
     async def fetch_history(
         self,
@@ -418,11 +425,8 @@ class MessageService:
             Opcode.CHAT_HISTORY,
             payload=frame.to_payload(),
         )
-        messages = bind_api_models(
-            self.app,
-            parse_payload_list(response, MessagePayloadKey.MESSAGES, Message),
-        )
-        return messages
+        messages = parse_payload_list(response, MessagePayloadKey.MESSAGES, Message)
+        return self._bind_messages(messages, chat_id)
 
     async def fetch_comments(
         self,
@@ -651,8 +655,14 @@ class MessageService:
         attachments: SendAttachments = None,
         *,
         notify: bool = True,
+        format_text: bool = True,
     ) -> Message:
-        message, attaches = await self._prepare_message(text, reply_to, attachments)
+        message, attaches = await self._prepare_message(
+            text,
+            reply_to,
+            attachments,
+            format_text=format_text,
+        )
 
         frame = SendCommentPayload(
             chat_id=chat_id,
@@ -689,11 +699,7 @@ class MessageService:
 
         response = await self.app.invoke(Opcode.MSG_GET, frame.to_payload())
         messages = parse_payload_list(response, MessagePayloadKey.MESSAGES, Message)
-        for message in messages:
-            if message.chat_id is None:
-                message.chat_id = chat_id
-
-        return bind_api_models(self.app, messages)
+        return self._bind_messages(messages, chat_id)
 
     async def get_comment(
         self,
@@ -746,10 +752,7 @@ class MessageService:
             MessagePayloadKey.MESSAGE,
             Message,
         )
-        if message.chat_id is None:
-            message.chat_id = chat_id
-
-        return bind_api_model(self.app, message)
+        return self._bind_message(message, chat_id)
 
     async def delete_comment(
         self,

@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import pytest
 
+from pymax import WebClient
 from pymax.api.messages.enums import ItemType, MessagePayloadKey
 from pymax.api.uploads.payloads import AttachPhotoPayload
 from pymax.exceptions import UploadError
 from pymax.files import File, Photo, Video, Voice
 from pymax.protocol import Opcode
+from pymax.types import Message
 from pymax.types.domain.attachments import VideoRequest
 from tests.conftest import FakeApp, frame, message_payload
 
@@ -40,6 +42,43 @@ async def test_send_message_formats_markdown_uploads_attachments_and_binds_resul
     assert sent["message"]["link"] == {"type": "REPLY", "messageId": 44}
     assert sent["message"]["elements"][0]["type"] == "STRONG"
     assert sent["message"]["attaches"][0]["photoToken"] == "photo-token"
+
+
+@pytest.mark.parametrize("method", ["send_message", "answer", "reply"])
+@pytest.mark.asyncio
+async def test_sending_without_formatting_preserves_literal_text(method: str) -> None:
+    text = "**literal** foo*bar*baz [link](https://example.com)"
+    app = FakeApp([frame(message_payload(55, 100, text))])
+
+    if method == "send_message":
+        await app.api.messages.send_message(100, text, format_text=False)
+    else:
+        message = Message.model_validate(message_payload(10, 100)).bind(app.api.messages)
+        await getattr(message, method)(text, format_text=False)
+
+    sent = app.calls[0].payload["message"]
+    assert sent["text"] == text
+    assert sent["elements"] == []
+
+
+@pytest.mark.parametrize("method", ["send_comment", "answer", "reply"])
+@pytest.mark.asyncio
+async def test_comments_preserve_literal_text(method: str) -> None:
+    text = "**literal**"
+    comment = {**message_payload(55, 100, text), "postId": 77}
+    app = FakeApp([frame(comment)])
+    if method == "send_comment":
+        client = WebClient()
+        client._app = app
+        await client.send_comment(100, 77, text, format_text=False)
+    else:
+        message = Message.model_validate(comment).bind(app.api.messages)
+        await getattr(message, method)(text, format_text=False)
+
+    sent = app.calls[0].payload
+    assert sent["postId"] == 77
+    assert sent["message"]["text"] == text
+    assert sent["message"]["elements"] == []
 
 
 @pytest.mark.asyncio
@@ -147,6 +186,49 @@ async def test_fetch_history_builds_payload_and_parses_messages(
     assert app.calls[0].payload["from"] == 123
     assert app.calls[0].payload["itemType"] == ItemType.DELAYED
     assert app.calls[0].payload["getChat"] is True
+
+
+@pytest.mark.asyncio
+async def test_fetch_history_restores_only_missing_chat_ids() -> None:
+    missing = message_payload(1)
+    del missing["chatId"]
+    items = [missing, message_payload(2, None), message_payload(3, 200)]
+    app = FakeApp([frame({MessagePayloadKey.MESSAGES.value: items})])
+
+    messages = await app.api.messages.fetch_history(100)
+
+    assert [message.chat_id for message in messages] == [100, 100, 200]
+    assert all(message._actions is app.api.messages for message in messages)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("link_type", ["FORWARD", "REPLY"])
+async def test_fetch_history_restores_chat_id_only_on_top_level_messages(link_type: str) -> None:
+    item = message_payload(1, None)
+    item["link"] = {"type": link_type, "chatId": 200, "message": message_payload(2, None)}
+    app = FakeApp([frame({"messages": [item]})])
+
+    (message,) = await app.api.messages.fetch_history(100)
+
+    assert message.chat_id == 100
+    assert message.link is not None
+    assert message.link.chat_id == 200
+    assert message.link.message.chat_id is None
+    assert message.link.message._actions is app.api.messages
+
+
+@pytest.mark.asyncio
+async def test_get_and_edit_comments_restore_chat_id_and_preserve_post_id() -> None:
+    comment = {**message_payload(1, None), "postId": 77}
+    app = FakeApp([frame({"messages": [comment]}), frame({"message": comment})])
+
+    (original,) = await app.api.messages.get_comments(100, 77, [1])
+    edited = await app.api.messages.edit_comment(100, 77, 1, text="edited")
+
+    for message in (original, edited):
+        assert message.chat_id == 100
+        assert message.post_id == 77
+        assert message._actions is app.api.messages
 
 
 @pytest.mark.asyncio

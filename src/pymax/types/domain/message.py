@@ -52,7 +52,7 @@ Link: TypeAlias = Annotated["ReplyLink | ForwardLink", Field(discriminator="type
 
 class MessageLink(CamelModel):
     message: Message
-    chat_id: int
+    chat_id: int | None = None
 
 
 class ReactionCounter(CamelModel):
@@ -108,13 +108,11 @@ class ReplyLink(MessageLink):
 
     :ivar message: Сообщение, на которое ответили.
     :vartype message: Message
-    :ivar chat_id: ID чата исходного сообщения.
-    :vartype chat_id: int
+    :ivar chat_id: ID чата исходного сообщения, если сервер его прислал.
+    :vartype chat_id: int | None
     """
 
     type: Literal[LinkType.REPLY] = LinkType.REPLY
-    message: Message
-    chat_id: int
 
 
 class ForwardLink(MessageLink):
@@ -126,13 +124,11 @@ class ForwardLink(MessageLink):
 
     :ivar message: Исходное сообщение.
     :vartype message: Message
-    :ivar chat_id: ID исходного чата.
-    :vartype chat_id: int
+    :ivar chat_id: ID исходного чата, если сервер его прислал.
+    :vartype chat_id: int | None
     """
 
     type: Literal[LinkType.FORWARD] = LinkType.FORWARD
-    message: Message
-    chat_id: int
     chat_name: str | None = None
     chat_link: str | None = None
     chat_access_type: AccessType | None = None
@@ -250,6 +246,7 @@ class Message(CamelModel):
         *,
         notify: bool = True,
         send_at: DateTimeUnion | None = None,
+        format_text: bool = True,
     ) -> Message:
         """Отправляет ответ в тот же чат или ветку комментариев.
 
@@ -262,6 +259,8 @@ class Message(CamelModel):
         :param send_at: Абсолютный ``datetime``, относительный ``timedelta``
             или Unix time в секундах. ``None`` и ``0`` отправляют сразу.
         :type send_at: DateTimeUnion | None
+        :param format_text: Разбирать Markdown. При ``False`` текст передаётся буквально.
+        :type format_text: bool
         :returns: Отправленное сообщение.
         :rtype: Message
         :raises RuntimeError: Если сообщение не привязано к сервису или не
@@ -281,6 +280,7 @@ class Message(CamelModel):
                 reply_to=self.id,
                 attachments=attachments,
                 notify=notify,
+                format_text=format_text,
             )
             if message.chat_id is None:
                 message.chat_id = chat_id
@@ -296,6 +296,7 @@ class Message(CamelModel):
             attachments=attachments,
             notify=notify,
             send_at=send_at,
+            format_text=format_text,
         )
 
     async def answer(
@@ -306,6 +307,7 @@ class Message(CamelModel):
         *,
         notify: bool = True,
         send_at: DateTimeUnion | None = None,
+        format_text: bool = True,
     ) -> Message:
         """Отправляет сообщение в тот же чат или ветку комментариев.
 
@@ -320,6 +322,8 @@ class Message(CamelModel):
         :param send_at: Абсолютный ``datetime``, относительный ``timedelta``
             или Unix time в секундах. ``None`` и ``0`` отправляют сразу.
         :type send_at: DateTimeUnion | None
+        :param format_text: Разбирать Markdown. При ``False`` текст передаётся буквально.
+        :type format_text: bool
         :returns: Отправленное сообщение.
         :rtype: Message
         :raises RuntimeError: Если сообщение не привязано к сервису или не
@@ -339,6 +343,7 @@ class Message(CamelModel):
                 reply_to=reply_to,
                 attachments=attachments,
                 notify=notify,
+                format_text=format_text,
             )
             if message.chat_id is None:
                 message.chat_id = chat_id
@@ -354,6 +359,7 @@ class Message(CamelModel):
             attachments=attachments,
             notify=notify,
             send_at=send_at,
+            format_text=format_text,
         )
 
     async def forward(

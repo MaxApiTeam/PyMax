@@ -5,7 +5,6 @@ import pytest
 from pymax import ExtraConfig
 from pymax.api.auth.enums import AuthType, ProfileOptions, TwoFactorAction
 from pymax.api.session.enums import DeviceType
-from pymax.config import APP_VERSIONS
 from pymax.protocol import Opcode
 from pymax.session.models import SessionInfo
 from pymax.types.domain import HandshakeResponse, Login2Flags
@@ -30,15 +29,6 @@ class StaticEmailProvider:
     async def get_code(self, email: str) -> str:
         self.emails.append(email)
         return self.code
-
-
-def test_supported_app_versions_match_packaged_fingerprints() -> None:
-    catalog = VersionCatalog()
-
-    assert all(
-        catalog.resolve(version).build_number == build_number
-        for version, build_number in APP_VERSIONS
-    )
 
 
 def test_generate_user_agent_uses_resolved_version() -> None:

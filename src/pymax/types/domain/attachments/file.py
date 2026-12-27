@@ -16,6 +16,9 @@ class FileAttachment(CamelModel):
     Example:
         .. code-block:: python
 
+           if message.chat_id is None:
+               return
+
            for attach in message.attaches:
                if isinstance(attach, FileAttachment):
                    file = await client.get_file_by_id(

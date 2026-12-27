@@ -221,7 +221,7 @@ class UploadService:
             raise UploadError("Failed to request voice upload URL") from e
 
         try:
-            response = VideoUploadResponse.model_validate(data.payload)
+            upload_response = VideoUploadResponse.model_validate(data.payload)
         except ValidationError as e:
             logger.exception("Invalid voice upload response model")
             logger.debug("Invalid voice upload payload=%r", data.payload)
@@ -232,14 +232,14 @@ class UploadService:
             raise UploadError("Failed to parse voice upload response") from e
 
         try:
-            upload_info = response.info[0]
+            upload_info = upload_response.info[0]
         except IndexError as e:
             logger.error("voice upload response info is empty")
-            logger.debug("voice upload response=%r", response)
+            logger.debug("voice upload response=%r", upload_response)
             raise UploadError("voice upload response info is empty") from e
         except Exception as e:
             logger.exception("Failed to get voice upload info")
-            logger.debug("voice upload response=%r", response)
+            logger.debug("voice upload response=%r", upload_response)
             raise UploadError("Failed to get voice upload info") from e
 
         try:
@@ -369,7 +369,7 @@ class UploadService:
             raise UploadError("Failed to request video upload URL") from e
 
         try:
-            response = VideoUploadResponse.model_validate(data.payload)
+            upload_response = VideoUploadResponse.model_validate(data.payload)
         except ValidationError as e:
             logger.exception("Invalid video upload response model")
             logger.debug("Invalid video upload payload=%r", data.payload)
@@ -380,14 +380,14 @@ class UploadService:
             raise UploadError("Failed to parse video upload response") from e
 
         try:
-            upload_info = response.info[0]
+            upload_info = upload_response.info[0]
         except IndexError as e:
             logger.error("Video upload response info is empty")
-            logger.debug("Video upload response=%r", response)
+            logger.debug("Video upload response=%r", upload_response)
             raise UploadError("Video upload response info is empty") from e
         except Exception as e:
             logger.exception("Failed to get video upload info")
-            logger.debug("Video upload response=%r", response)
+            logger.debug("Video upload response=%r", upload_response)
             raise UploadError("Failed to get video upload info") from e
 
         try:
@@ -590,7 +590,7 @@ class UploadService:
             raise UploadError("Failed to request file upload URL") from e
 
         try:
-            response = FileUploadResponse.model_validate(data.payload)
+            upload_response = FileUploadResponse.model_validate(data.payload)
         except ValidationError as e:
             logger.exception("Invalid file upload response model")
             logger.debug("Invalid file upload payload=%r", data.payload)
@@ -601,14 +601,14 @@ class UploadService:
             raise UploadError("Failed to parse file upload response") from e
 
         try:
-            upload_info = response.info[0]
+            upload_info = upload_response.info[0]
         except IndexError as e:
             logger.error("File upload response info is empty")
-            logger.debug("File upload response=%r", response)
+            logger.debug("File upload response=%r", upload_response)
             raise UploadError("File upload response info is empty") from e
         except Exception as e:
             logger.exception("Failed to get file upload info")
-            logger.debug("File upload response=%r", response)
+            logger.debug("File upload response=%r", upload_response)
             raise UploadError("Failed to get file upload info") from e
 
         try:

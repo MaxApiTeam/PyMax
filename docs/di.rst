@@ -5,6 +5,9 @@
 дополнительных пакетов. Для собственных сервисов и других зависимостей
 можно подключить Dishka.
 
+Регистрация обработчиков описана в :doc:`router`, сигнатуры функций
+интеграции — в :doc:`api/di`.
+
 Установка
 ---------
 
@@ -25,6 +28,9 @@
 ``setup_dishka(container, client)``. Параметры, которые должен заполнить
 контейнер, помечаются ``FromDishka[T]``. Событие и клиент остаются первыми
 двумя аргументами обработчика.
+
+Ниже полная программа после установки extra ``dishka``. Замените номер
+телефона на свой; команда ``/hello`` получит ответ от ``GreetingService``.
 
 .. code-block:: python
 
@@ -90,6 +96,9 @@
 
 Вместо ``@inject`` у каждого обработчика можно включить ``auto_inject``:
 
+Следующий фрагмент заменяет подключение роутера и вызов ``setup_dishka``
+в ``main()`` из программы выше:
+
 .. code-block:: python
 
    client.include_router(router)
@@ -101,7 +110,7 @@
 ``@inject``, повторно не оборачиваются.
 
 Если нужно обернуть только отдельный роутер и его детей, используйте
-``inject_router``:
+``inject_router`` после регистрации его обработчиков:
 
 .. code-block:: python
 
@@ -137,8 +146,11 @@ Dishka. Событие и клиент передаются самим PyMax, а
 API reference
 -------------
 
-.. autofunction:: pymax.integrations.dishka.inject
+.. raw:: html
 
-.. autofunction:: pymax.integrations.dishka.inject_router
+   <span id="pymax.integrations.dishka.inject"></span>
+   <span id="pymax.integrations.dishka.inject_router"></span>
+   <span id="pymax.integrations.dishka.setup_dishka"></span>
 
-.. autofunction:: pymax.integrations.dishka.setup_dishka
+Сигнатуры ``inject``, ``inject_router`` и ``setup_dishka`` вынесены
+в :doc:`api/di`.

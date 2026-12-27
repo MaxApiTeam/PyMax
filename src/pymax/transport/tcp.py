@@ -22,8 +22,8 @@ class TCPTransport(Transport):
         self._ssl_ctx.load_verify_locations(
             str(resources.files("pymax._data") / "rootca_ssl_rsa2022.crt")
         )
-        self._reader = None
-        self._writer = None
+        self._reader: asyncio.StreamReader | None = None
+        self._writer: asyncio.StreamWriter | None = None
 
     async def connect(self) -> None:
         logger.debug(

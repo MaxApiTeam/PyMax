@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from enum import Enum
+from enum import Enum, auto
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -128,14 +128,25 @@ class ErrorEntry(Generic[ClientT]):
 ErrorSource: TypeAlias = HandlerEntry[Any, ClientT] | StartCallback[ClientT]
 
 
+class PropagationPolicy(Enum):
+    FIRST_MATCH = auto()
+    ALL_MATCHING = auto()
+
+
 class Router(Generic[ClientT]):
     """Контейнер обработчиков событий PyMax.
 
     Роутер хранит обработчики и фильтры. Когда приходит событие, dispatcher
-    проверяет обработчики в порядке регистрации и вызывает первый подходящий
+    по умолчанию вызывает первый подходящий обработчик в порядке регистрации
     в каждом роутере, затем обходит его дочерние роутеры. Первые два аргумента
     обработчика — ``event`` и ``client``; дополнительные обязательные параметры
     разрешаются по аннотациям типов через DI.
+
+    Args:
+        message_filter: Общий фильтр новых и изменённых сообщений.
+        chat_filter: Общий фильтр обновлений чата.
+        propagation: Политика обхода обработчиков текущего роутера.
+            По умолчанию действует ``FIRST_MATCH``.
 
     Example:
         .. code-block:: python
@@ -153,11 +164,21 @@ class Router(Generic[ClientT]):
            client.include_router(router)
     """
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        message_filter: Filter[Message, ClientT] | None = None,
+        chat_filter: Filter[Chat, ClientT] | None = None,
+        propagation: PropagationPolicy = PropagationPolicy.FIRST_MATCH,
+    ) -> None:  # TODO: maybe one arg with overload?
         self.handlers: dict[
             EventType,
             list[HandlerEntry[Any, ClientT]],
         ] = defaultdict(list)
+
+        self.message_filter: Filter[Message, ClientT] | None = message_filter
+        self.chat_filter: Filter[Chat, ClientT] | None = chat_filter
+
+        self.propagation: PropagationPolicy = propagation
 
         self.children: list[Router[ClientT]] = []
         self.middlewares: list[Middleware[ClientT]] = []

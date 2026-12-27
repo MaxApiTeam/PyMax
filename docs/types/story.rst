@@ -8,11 +8,23 @@ Story
 .. autoclass:: pymax.types.domain.story.Story
    :members:
    :show-inheritance:
+   :exclude-members: media
+
+   :type media: StoryMedia
+
+   .. py:attribute:: media
+      :type: pymax.types.domain.story.StoryMedia
+
+      Вложение сторис с фотографией или видео.
 
 StoryMedia
 ----------
 
-``StoryMedia`` — объединение ``StoryPhotoMedia`` и ``StoryVideoMedia``.
+.. py:data:: pymax.types.domain.story.StoryMedia
+
+   Объединение :class:`~pymax.types.domain.story.StoryPhotoMedia` и
+   :class:`~pymax.types.domain.story.StoryVideoMedia`.
+
 PyMax выбирает модель по полю ``type``, которому во входящих данных
 соответствует ``_type``. Эти модели описывают полученное медиа: поля
 ``photoToken`` и ``token`` для их создания не обязательны.
