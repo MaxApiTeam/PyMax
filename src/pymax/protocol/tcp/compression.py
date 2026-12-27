@@ -4,7 +4,10 @@ import zstandard
 
 
 class Lz4BlockCompression:
+    MAX_OUTPUT = 64 * 1024 * 1024
+
     def decompress(self, src: bytes, max_output: int = 5 * 1024 * 1024) -> bytes:
+        max_output = min(max_output, self.MAX_OUTPUT)
         dst = bytearray()
         pos = 0
 

@@ -218,6 +218,28 @@ def test_tcp_payload_decoder_rejects_lz4_exceeding_compression_factor_bound() ->
         decoder.decode(compressed, flags=5)
 
 
+def test_tcp_payload_decoder_caps_lz4_output_even_with_high_factor() -> None:
+    # One literal and one match expanding to 64 MiB + 1. Padding with a final
+    # literal sequence keeps the declared factor high enough for this block.
+    extra = 64 * 1024 * 1024 - 19
+    compressed = (
+        b"\x1fx\x01\x00"
+        + b"\xff" * (extra // 255)
+        + bytes([extra % 255])
+        + b"\xf0"
+        + b"\xff" * 10
+        + b"\x00"
+        + b"x" * 2565
+    )
+    assert len(compressed) * 0xFE > 64 * 1024 * 1024 + 2566
+    decoder = TcpPayloadDecoder(
+        serializer=MsgpackPayloadCodec(),
+        compression=Lz4BlockCompression(),
+    )
+    with pytest.raises(ValueError, match="LZ4: output too large"):
+        decoder.decode(compressed, flags=0xFE)
+
+
 def test_tcp_payload_decoder_decompresses_zstd() -> None:
     expected = {"error": "FAIL_LOGIN_TOKEN", "message": "Token expired"}
     compressed = zstandard.ZstdCompressor().compress(msgpack.packb(expected, use_bin_type=True))
