@@ -6,6 +6,8 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from sphinx import addnodes
+
 
 def skip_pydantic_members(
     app: Any,
@@ -196,6 +198,26 @@ def fix_viewcode_backlinks(
     )
 
 
+def resolve_type_references(app: Any, doctree: Any) -> None:
+    """Link type parameters shared by several modules to their common definitions."""
+    for ref in doctree.findall(addnodes.pending_xref):
+        if ref.get("refdomain") != "py":
+            continue
+        target = ref["reftarget"]
+        name = target.rsplit(".", 1)[-1]
+        if target in {"type", "builtins.type"}:
+            # Avoid a suffix match against model attributes called "type".
+            ref["reftarget"] = "type"
+            ref.attributes.pop("refspecific", None)
+        elif name in {"ClientT", "ClientT_contra", "EventT", "_EventT"}:
+            ref["reftarget"] = name.lstrip("_").removesuffix("_contra")
+        elif target == "BaseClient":
+            ref["reftarget"] = "pymax.base.BaseClient"
+        elif target == "~P":
+            ref["reftarget"] = "pymax.integrations.dishka.P"
+
+
 def setup(app: Any) -> None:
+    app.connect("doctree-read", resolve_type_references)
     app.connect("autodoc-skip-member", skip_pydantic_members)
     app.connect("html-page-context", fix_viewcode_backlinks)

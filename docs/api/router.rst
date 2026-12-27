@@ -11,9 +11,19 @@ Router API
 .. autoclass:: pymax.dispatch.ErrorContext
    :members:
 
-.. autodata:: pymax.ClientRouter
+.. py:data:: pymax.ClientRouter
 
-.. autodata:: pymax.WebRouter
+   Сокращение для ``Router[Client]``.
+
+.. py:data:: pymax.WebRouter
+
+   Сокращение для ``Router[WebClient]``.
+
+.. autoclass:: pymax.dispatch.router.PropagationPolicy
+   :undoc-members:
+
+.. autoclass:: pymax.dispatch.dispatcher.Propagation
+   :undoc-members:
 
 Фильтры
 -------
