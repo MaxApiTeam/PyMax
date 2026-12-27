@@ -13,49 +13,6 @@ from pymax.session import StoreProtocol
 from pymax.types.domain.sync import SyncOverrides
 from pymax.versions.catalog import VersionCatalog
 
-MIN_PREFERRED_BUILD = 6712
-APP_VERSIONS: tuple[tuple[str, int], ...] = (
-    ("26.25.0", 6790),
-    ("26.24.0", 6784),
-    ("26.23.2", 6779),
-    ("26.23.1", 6778),
-    ("26.23.0", 6777),
-    ("26.22.2", 6773),
-    ("26.22.1", 6772),
-    ("26.22.0", 6770),
-    ("26.21.1", 6763),
-    ("26.20.2", 6758),
-    ("26.20.1", 6740),
-    ("26.19.3", 6734),
-    ("26.19.2", 6732),
-    ("26.19.1", 6729),
-    ("26.19.0", 6727),
-    ("26.18.4", 6724),
-    ("26.18.2", 6720),
-    ("26.18.1", 6716),
-    ("26.18.0", 6715),
-    ("26.17.1", 6712),
-    ("26.16.4", 6704),
-    ("26.16.3", 6702),
-    ("26.16.2", 6701),
-    ("26.16.1", 6700),
-    ("26.16.0", 6698),
-    ("26.15.3", 6695),
-    ("26.15.1", 6690),
-    ("26.15.0", 6689),
-    ("26.14.1", 6686),
-    ("26.14.0", 6685),
-    ("26.13.0", 6683),
-    ("26.12.2", 6681),
-    ("26.12.1", 6679),
-    ("26.12.0", 6676),
-    # ("26.11.3", 6670), # Not supported TODO: delete maybe
-    # ("26.11.2", 6669),
-    # ("26.11.1", 6665),
-    # ("26.10.1", 6653),
-    # ("26.10.0", 6648),
-    # ("26.9.1", 6643),
-)
 ANDROID_DEVICES: tuple[tuple[str, str, str, str], ...] = (
     (
         "Google Pixel 6a",
@@ -112,11 +69,7 @@ LOCALE_TIMEZONES: tuple[tuple[str, str], ...] = (
     ("ru", "Asia/Yakutsk"),
     ("ru", "Asia/Vladivostok"),
 )
-WEB_APP_VERSION = "26.8.4"
-WEB_SCREEN = "1080x1920 1.0x"
-
-PREFERRED_VERSION = [version for version in APP_VERSIONS if version[1] >= MIN_PREFERRED_BUILD]
-LEGACY_VERSIONS = [version for version in APP_VERSIONS if version[1] < MIN_PREFERRED_BUILD]
+WEB_APP_VERSION = "26.11.8"
 
 
 def generate_device_id() -> str:
@@ -127,7 +80,9 @@ class DeviceConfig(BaseModel):
     mt_instance_id: str
     user_agent: MobileUserAgentPayload
     device_id: str = Field(default_factory=generate_device_id)
-    client_session_id: int = Field(default_factory=lambda: randint(1, 70))
+    client_session_id: int = Field(
+        default_factory=lambda: randint(1, 70)
+    )  # TODO: normal increment && store in db
 
 
 class RegistrationConfig(BaseModel):
@@ -213,8 +168,8 @@ class ExtraConfig(BaseModel):
         persist_session: Сохранять token, device/user-agent и sync-state между
             runtime в SQLite или переданном ``store``. По умолчанию ``True``.
             При ``False`` используется отдельный ``InMemoryStore`` и значение
-            ``store`` игнорируется; после пересоздания runtime, в том числе при
-            reconnect, сохраненная сессия недоступна.
+            ``store`` игнорируется. Reconnect того же клиента сохраняет сессию;
+            после завершения процесса или создания нового клиента она недоступна.
         device_id: Явный device ID. Если не передан, генерируется строка из
             16 шестнадцатеричных символов.
         device_type: Тип устройства для mobile user-agent.
