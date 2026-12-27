@@ -47,6 +47,55 @@ async def test_dispatcher_routes_message_events_through_filters_and_raw_handler(
     ]
 
 
+@pytest.mark.parametrize(
+    ("event_type", "opcode", "payload"),
+    [
+        (
+            EventType.MESSAGE_NEW,
+            Opcode.NOTIF_MESSAGE,
+            {"chatId": 100, "message": message_payload(1, 100)},
+        ),
+        (EventType.CHAT_UPDATE, Opcode.NOTIF_CHAT, {"chat": chat_payload(100)}),
+        (
+            EventType.RAW,
+            Opcode.NOTIF_MESSAGE,
+            {"chatId": 100, "message": message_payload(1, 100)},
+        ),
+    ],
+)
+@pytest.mark.asyncio
+async def test_dispatcher_skips_unmatched_handlers_and_stops_after_first_match(
+    event_type: EventType,
+    opcode: Opcode,
+    payload: dict,
+) -> None:
+    app = FakeApp()
+    router: Router[str] = Router()
+    dispatcher: Dispatcher[str] = Dispatcher(app, router)
+    dispatcher.bind_client("client")
+    seen: list[str] = []
+
+    class Reject(Filter):
+        def __call__(self, event, client):
+            return False
+
+    @router.on(event_type, Reject())
+    async def rejected(event, client):
+        seen.append("rejected")
+
+    @router.on(event_type)
+    async def selected(event, client):
+        seen.append("selected")
+
+    @router.on(event_type)
+    async def later(event, client):
+        seen.append("later")
+
+    await dispatcher.dispatch(frame(payload, opcode=opcode, cmd=Command.REQUEST))
+
+    assert seen == ["selected"]
+
+
 @pytest.mark.asyncio
 async def test_dispatcher_evaluates_all_magic_filters() -> None:
     app = FakeApp()

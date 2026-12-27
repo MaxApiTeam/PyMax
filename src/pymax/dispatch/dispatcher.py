@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 from contextlib import suppress
+from enum import Enum, auto
 from typing import TYPE_CHECKING, Any, Generic, TypeVar, get_type_hints
 
 from pydantic import BaseModel
@@ -34,6 +35,7 @@ from .router import (
     HandlerCallback,
     HandlerDecorator,
     HandlerEntry,
+    PropagationPolicy,
     Router,
     StartCallback,
     StartDecorator,
@@ -50,6 +52,18 @@ logger = get_logger(__name__)
 
 ClientT = TypeVar("ClientT", bound="BaseClient")
 EventT = TypeVar("EventT", bound=BaseModel)
+
+
+class Propagation(Enum):
+    STOP = auto()
+    CONTINUE = auto()
+
+
+class CallResult(Enum):
+    STOP = auto()
+    CONTINUE = auto()
+    NOT_MATCHED = auto()
+    OTHER = auto()  # TODO: remove maybe? just use stop, idk
 
 
 class Dispatcher(Generic[ClientT]):
@@ -290,19 +304,25 @@ class Dispatcher(Generic[ClientT]):
         *,
         apply_middleware: bool = True,
     ) -> None:
+        match event_type:
+            case EventType.MESSAGE_NEW | EventType.MESSAGE_EDIT if router.message_filter:
+                if not await self._match_filter(router.message_filter, event):
+                    return
+
+            case EventType.CHAT_UPDATE if router.chat_filter:
+                if not await self._match_filter(router.chat_filter, event):
+                    return
+
         for entry in router.handlers.get(event_type, []):
             try:
-                if await self._matches(entry, event):
-                    logger.debug(
-                        "calling handler event=%s callback=%s",
-                        event_type,
-                        _callback_name(entry.callback),
-                    )
-                    if apply_middleware:
-                        await self._call_with_middleware(entry.callback, event)
-                    else:
-                        await self._call(entry.callback, event)
+                result = await self._dispatch_to_entry(entry, event, event_type, apply_middleware)
+
+                if result is CallResult.STOP or (
+                    router.propagation is PropagationPolicy.FIRST_MATCH
+                    and result is CallResult.OTHER
+                ):
                     break
+
             except Exception as e:
                 handled = await self.emit_error(e, event_type, event, router, entry)
                 if not handled:
@@ -315,6 +335,33 @@ class Dispatcher(Generic[ClientT]):
                 event,
                 apply_middleware=apply_middleware,
             )
+
+    async def _dispatch_to_entry(
+        self,
+        entry: HandlerEntry[Any, ClientT],
+        event: DispatchEvent,
+        event_type: EventType,
+        apply_middleware: bool = True,
+    ) -> CallResult:
+        if await self._matches(entry, event):
+            logger.debug(
+                "calling handler event=%s callback=%s",
+                event_type,
+                _callback_name(entry.callback),
+            )
+            if apply_middleware:
+                result = await self._call_with_middleware(entry.callback, event)
+            else:
+                result = await self._call(entry.callback, event)
+            match result:
+                case Propagation.STOP:
+                    return CallResult.STOP
+                case Propagation.CONTINUE:
+                    return CallResult.CONTINUE
+                case _:
+                    return CallResult.OTHER
+
+        return CallResult.NOT_MATCHED
 
     async def _call_with_middleware(
         self,
@@ -348,17 +395,21 @@ class Dispatcher(Generic[ClientT]):
 
         return await call_next(event)
 
+    async def _match_filter(
+        self, filter: Filter[Any, ClientT], event: DispatchEvent
+    ) -> bool:  # TODO: filter annotation
+        if not self.client:
+            return False
+        filter_match = filter(event, self.client)
+        return await filter.resolve_filter_result(filter_match)
+
     async def _matches(
         self,
         entry: HandlerEntry[DispatchEvent, ClientT],
         event: DispatchEvent,
     ) -> bool:
         for flt in entry.filters:
-            if not self.client:
-                return False
-            filter_match = flt(event, self.client)
-            result = await flt.resolve_filter_result(filter_match)
-
+            result = await self._match_filter(flt, event)
             if not result:
                 logger.debug(
                     "handler skipped by filter callback=%s",

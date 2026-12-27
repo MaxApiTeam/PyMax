@@ -1,11 +1,8 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 
 from .base import ClientT, Filter, PathResolver
-
-if TYPE_CHECKING:
-    pass
 
 EventT = TypeVar("EventT")
 

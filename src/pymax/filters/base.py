@@ -13,7 +13,12 @@ if TYPE_CHECKING:
 MISSING = object()
 
 EventT = TypeVar("EventT")
-ClientT = TypeVar("ClientT", bound="BaseClient")
+ClientT = TypeVar("ClientT", bound="BaseClient", contravariant=True)
+
+CombineClientT = TypeVar(
+    "CombineClientT",
+    bound="BaseClient",
+)
 
 
 class Filter(ABC, Generic[EventT, ClientT]):
@@ -32,11 +37,18 @@ class Filter(ABC, Generic[EventT, ClientT]):
         client: ClientT,
         /,
     ) -> bool | Awaitable[bool]: ...
-    def __and__(self, other: Filter[EventT, ClientT]) -> AndFilter:
+
+    def __and__(
+        self: Filter[EventT, CombineClientT],
+        other: Filter[EventT, CombineClientT],
+    ) -> AndFilter[EventT, CombineClientT]:
         return AndFilter(self, other)
 
-    def __or__(self, value: Filter[EventT, ClientT]) -> OrFilter:
-        return OrFilter(self, value)
+    def __or__(
+        self: Filter[EventT, CombineClientT],
+        other: Filter[EventT, CombineClientT],
+    ) -> OrFilter[EventT, CombineClientT]:
+        return OrFilter(self, other)
 
     def __invert__(self) -> NotFilter:
         return NotFilter(self)
