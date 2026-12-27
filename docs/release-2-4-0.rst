@@ -82,7 +82,13 @@ PyMax 2.4.0
 Чаты и состояние аккаунта
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. list-table:: Новые методы
+.. raw:: html
+
+   <span id="id7"></span>
+
+.. rubric:: Новые методы
+
+.. list-table::
    :header-rows: 1
    :widths: 35 40 25
 
@@ -134,7 +140,13 @@ PyMax сохраняет новый ``config_hash`` в текущей сесси
 Изменения существующего API
 ---------------------------
 
-.. list-table:: Изменившиеся контракты
+.. raw:: html
+
+   <span id="id8"></span>
+
+.. rubric:: Изменившиеся контракты
+
+.. list-table::
    :header-rows: 1
    :widths: 30 30 40
 

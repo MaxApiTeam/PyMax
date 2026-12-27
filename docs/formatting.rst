@@ -7,6 +7,9 @@ PyMax поддерживает базовое Markdown-подобное форм
 ``Message.answer()``, ``Message.reply()`` и ``Chat.answer()``: библиотека
 удаляет служебные маркеры из текста и передает Max список ``Element``.
 
+Примеры — фрагменты обработчика сообщения из :doc:`getting-started`.
+В них ``message`` — полученный от клиента объект :doc:`types/message`.
+
 .. code-block:: python
 
    await message.answer(

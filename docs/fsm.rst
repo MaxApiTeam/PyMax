@@ -6,6 +6,9 @@ FSM хранит состояние диалога и данные между с
 Состояние и данные разделены по клиенту, пользователю и чату: один пользователь
 может независимо проходить сценарий в разных чатах.
 
+Общий порядок выбора обработчиков описан в :doc:`router`, сигнатуры
+классов и операций хранилища — в :doc:`api/fsm`.
+
 Состояния и контекст
 --------------------
 
@@ -30,6 +33,8 @@ FSM хранит состояние диалога и данные между с
 
 Пример диалога
 --------------
+
+Это полная программа. Замените номер телефона на свой и запустите файл:
 
 .. code-block:: python
 
@@ -95,11 +100,15 @@ FSM хранит состояние диалога и данные между с
 Порядок обработчиков
 --------------------
 
-В одном роутере вызывается первый обработчик, у которого совпали все фильтры.
-Поэтому команда начала диалога зарегистрирована перед обработчиками состояний,
-а общий обработчик без фильтров следует размещать после них.
+В одном роутере обработчики проверяются в порядке регистрации. Перебор
+останавливается после совпадения всех фильтров и успешного завершения
+middleware-цепочки выбранного обработчика. Если исключение из фильтра,
+middleware или обработчика обработал ``on_error``, проверка продолжается
+со следующего обработчика того же роутера. Поэтому команда начала диалога
+зарегистрирована перед обработчиками состояний, а общий обработчик без
+фильтров следует размещать после них.
 
-После первого совпадения PyMax продолжает обход дочерних роутеров. Если
+После успешной обработки PyMax продолжает обход дочерних роутеров. Если
 обработчик родителя изменил состояние, фильтр дочернего роутера уже увидит
 новое значение на том же сообщении. В примере все шаги находятся в одном
 роутере, поэтому сообщение с командой не обрабатывается сразу как имя.
@@ -148,13 +157,21 @@ TTL проверяется при чтении состояния, в том ч�
 API reference
 -------------
 
-.. autoclass:: pymax.fsm.FSMContext
+.. raw:: html
 
-.. autoclass:: pymax.fsm.State
-   :members: full_name
-   :exclude-members: owner, name
+   <span id="pymax.fsm.FSMContext"></span>
+   <span id="pymax.fsm.FSMContext.storage"></span>
+   <span id="pymax.fsm.FSMContext.key"></span>
+   <span id="pymax.fsm.State"></span>
+   <span id="pymax.fsm.State.full_name"></span>
+   <span id="pymax.fsm.FsmGroup"></span>
+   <span id="pymax.fsm.InMemoryFSM"></span>
+   <span id="pymax.fsm.InMemoryFSM.get_state"></span>
+   <span id="pymax.fsm.InMemoryFSM.set_state"></span>
+   <span id="pymax.fsm.InMemoryFSM.get_data"></span>
+   <span id="pymax.fsm.InMemoryFSM.set_data"></span>
+   <span id="pymax.fsm.InMemoryFSM.update_data"></span>
+   <span id="pymax.fsm.InMemoryFSM.clear"></span>
 
-.. autoclass:: pymax.fsm.FsmGroup
-
-.. autoclass:: pymax.fsm.InMemoryFSM
-   :members: get_state, set_state, get_data, set_data, update_data, clear
+Сигнатуры ``FSMContext``, ``State``, ``FsmGroup`` и ``InMemoryFSM``
+вынесены в :doc:`api/fsm`.
