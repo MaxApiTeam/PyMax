@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pymax.types.domain import (
     AudioAttachment,
+    InlineKeyboardAttachment,
     Message,
     PollAttachment,
     UnknownAttachment,
@@ -29,6 +30,23 @@ def test_message_accepts_unsupported_attachment_type() -> None:
         "duration": 259544,
         "token": "voice-token",
     }
+
+
+def test_message_accepts_callback_button_without_intent() -> None:
+    payload = message_payload(1, 100)
+    payload["attaches"] = [
+        {
+            "_type": "INLINE_KEYBOARD",
+            "callbackId": "callback-id",
+            "keyboard": {"buttons": [[{"type": "CALLBACK", "text": "OK", "payload": "ok"}]]},
+        }
+    ]
+
+    message = Message.model_validate(payload)
+
+    attach = message.attaches[0]
+    assert isinstance(attach, InlineKeyboardAttachment)
+    assert attach.keyboard.buttons[0][0].intent is None
 
 
 def test_message_accepts_future_unknown_attachment_type() -> None:
