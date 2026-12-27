@@ -70,6 +70,7 @@ LOCALE_TIMEZONES: tuple[tuple[str, str], ...] = (
     ("ru", "Asia/Vladivostok"),
 )
 WEB_APP_VERSION = "26.11.8"
+WEB_SCREEN = "1080x1920 1.0x"
 
 
 def generate_device_id() -> str:
