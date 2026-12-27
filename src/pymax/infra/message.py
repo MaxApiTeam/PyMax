@@ -39,6 +39,7 @@ class MessageMixin(IClientProtocol):
             send_at: Время отложенной отправки: ``datetime`` для абсолютного
                 времени, ``timedelta`` для задержки или Unix time в секундах
                 как ``int``. ``None`` и ``0`` отправляют сообщение сразу.
+            format_text: Разбирать Markdown. При ``False`` текст передаётся буквально.
 
         Returns:
             Отправленное сообщение.
@@ -388,6 +389,7 @@ class MessageMixin(IClientProtocol):
         attachments: SendAttachments = None,
         *,
         notify: bool = True,
+        format_text: bool = True,
     ) -> Message:
         """Отправляет комментарий к посту канала.
 
@@ -398,6 +400,7 @@ class MessageMixin(IClientProtocol):
             reply_to: ID комментария, на который нужно ответить.
             attachments: Вложения комментария.
             notify: Отправить уведомление о комментарии.
+            format_text: Разбирать Markdown. При ``False`` текст передаётся буквально.
 
         Returns:
             Опубликованный комментарий как ``Message``.
@@ -409,6 +412,7 @@ class MessageMixin(IClientProtocol):
             reply_to=reply_to,
             attachments=attachments,
             notify=notify,
+            format_text=format_text,
         )
 
     async def fetch_comments(

@@ -263,6 +263,8 @@ class Message(CamelModel):
         :param send_at: Абсолютный ``datetime``, относительный ``timedelta``
             или Unix time в секундах. ``None`` и ``0`` отправляют сразу.
         :type send_at: DateTimeUnion | None
+        :param format_text: Разбирать Markdown. При ``False`` текст передаётся буквально.
+        :type format_text: bool
         :returns: Отправленное сообщение.
         :rtype: Message
         :raises RuntimeError: Если сообщение не привязано к сервису или не
@@ -324,6 +326,8 @@ class Message(CamelModel):
         :param send_at: Абсолютный ``datetime``, относительный ``timedelta``
             или Unix time в секундах. ``None`` и ``0`` отправляют сразу.
         :type send_at: DateTimeUnion | None
+        :param format_text: Разбирать Markdown. При ``False`` текст передаётся буквально.
+        :type format_text: bool
         :returns: Отправленное сообщение.
         :rtype: Message
         :raises RuntimeError: Если сообщение не привязано к сервису или не

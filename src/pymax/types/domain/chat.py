@@ -173,6 +173,8 @@ class Chat(CamelModel):
         :type attachments: SendAttachments
         :param notify: Отправить ли получателям push-уведомление.
         :type notify: bool
+        :param format_text: Разбирать Markdown. При ``False`` текст передаётся буквально.
+        :type format_text: bool
         :returns: Отправленное сообщение.
         :rtype: Message
         :raises RuntimeError: Если чат не привязан к клиенту.

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from pymax import WebClient
 from pymax.api.messages.enums import ItemType, MessagePayloadKey
 from pymax.api.uploads.payloads import AttachPhotoPayload
 from pymax.exceptions import UploadError
@@ -58,6 +59,26 @@ async def test_sending_without_formatting_preserves_literal_text(method: str) ->
     sent = app.calls[0].payload["message"]
     assert sent["text"] == text
     assert sent["elements"] == []
+
+
+@pytest.mark.parametrize("method", ["send_comment", "answer", "reply"])
+@pytest.mark.asyncio
+async def test_comments_preserve_literal_text(method: str) -> None:
+    text = "**literal**"
+    comment = {**message_payload(55, 100, text), "postId": 77}
+    app = FakeApp([frame(comment)])
+    if method == "send_comment":
+        client = WebClient()
+        client._app = app
+        await client.send_comment(100, 77, text, format_text=False)
+    else:
+        message = Message.model_validate(comment).bind(app.api.messages)
+        await getattr(message, method)(text, format_text=False)
+
+    sent = app.calls[0].payload
+    assert sent["postId"] == 77
+    assert sent["message"]["text"] == text
+    assert sent["message"]["elements"] == []
 
 
 @pytest.mark.asyncio
