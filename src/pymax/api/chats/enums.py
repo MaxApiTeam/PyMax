@@ -30,7 +30,7 @@ class ChatLinkPrefix(str, Enum):
     JOIN = "join/"
 
 
-class ChannelPermissions(int, Enum):
+class ChannelPermissions(int, Enum):  # TODO: P:100 add new perms
     ADD_REMOVE_MEMBER = 2
     ADD_ADMIN = 4
     CHANGE_CHAT_INFO = 8
