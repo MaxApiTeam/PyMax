@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-from pymax.dispatch import Dispatcher, Router
+from pymax.dispatch import Dispatcher, ErrorScope, Router
+from pymax.dispatch.dispatcher import Propagation
 from pymax.dispatch.enums import EventType
+from pymax.dispatch.router import PropagationPolicy
 from pymax.filters import F, Filter
+from pymax.fsm import FSMContext
 from pymax.protocol import Command, Opcode
 from tests.conftest import FakeApp, chat_payload, frame, message_payload
 
@@ -409,3 +412,104 @@ async def test_dispatcher_requires_bound_client_for_callbacks() -> None:
 
     with pytest.raises(RuntimeError, match="client is not bound"):
         await dispatcher._call(callback, object())
+
+
+@pytest.mark.parametrize(
+    ("policy", "result", "expected"),
+    [
+        (PropagationPolicy.FIRST_MATCH, Propagation.CONTINUE, ["first", "second", "child"]),
+        (PropagationPolicy.ALL_MATCHING, None, ["first", "second", "child"]),
+        (PropagationPolicy.ALL_MATCHING, Propagation.STOP, ["first", "child"]),
+    ],
+)
+@pytest.mark.asyncio
+async def test_propagation_is_local_to_router(policy, result, expected) -> None:
+    router = Router(propagation=policy)
+    child = Router()
+    router.include_router(child)
+    dispatcher = Dispatcher(FakeApp(), router)
+    dispatcher.bind_client("client")
+    seen = []
+
+    @router.on_message()
+    async def first(message, client):
+        seen.append("first")
+        return result
+
+    @router.on_message()
+    def second(message, client):
+        seen.append("second")
+
+    @child.on_message()
+    def nested(message, client):
+        seen.append("child")
+
+    await dispatcher.dispatch(
+        frame(message_payload(), opcode=Opcode.NOTIF_MESSAGE, cmd=Command.REQUEST)
+    )
+    assert seen == expected
+
+
+@pytest.mark.parametrize(
+    ("event_type", "opcode", "payload"),
+    [
+        (EventType.MESSAGE_NEW, Opcode.NOTIF_MESSAGE, message_payload()),
+        (EventType.MESSAGE_EDIT, Opcode.MSG_EDIT, message_payload(status="EDITED")),
+        (EventType.CHAT_UPDATE, Opcode.NOTIF_CHAT, {"chat": chat_payload()}),
+    ],
+)
+@pytest.mark.asyncio
+async def test_router_filter_errors_skip_subtree_and_reach_on_error(event_type, opcode, payload):
+    class Broken(Filter):
+        async def __call__(self, event, client):
+            raise ValueError("invalid filter")
+
+    root = Router()
+    router = Router(message_filter=Broken(), chat_filter=Broken())
+    child = Router()
+    sibling = Router()
+    root.include_router(router)
+    root.include_router(sibling)
+    router.include_router(child)
+    dispatcher = Dispatcher(FakeApp(), root)
+    dispatcher.bind_client("client")
+    seen = []
+
+    @router.on(event_type)
+    @child.on(event_type)
+    def skipped(event, client):
+        seen.append("skipped")
+
+    @sibling.on(event_type)
+    def matched(event, client):
+        seen.append("sibling")
+
+    packet = frame(payload, opcode=opcode, cmd=Command.REQUEST)
+    with pytest.raises(ValueError, match="invalid filter"):
+        await dispatcher.dispatch(packet)
+
+    @router.on_error(scope=ErrorScope.LOCAL)
+    def handle(exc, ctx):
+        seen.append((str(exc), ctx.event_type, ctx.router, ctx.handler))
+
+    await dispatcher.dispatch(packet)
+    assert seen == [("invalid filter", event_type, router, None), "sibling"]
+
+
+@pytest.mark.asyncio
+async def test_router_filter_rejects_subtree_and_fsm_accepts_zero_ids() -> None:
+    root = Router(message_filter=F.message.chat_id == 0)
+    child = Router()
+    root.include_router(child)
+    dispatcher = Dispatcher(FakeApp(), root)
+    dispatcher.bind_client("client")
+    seen = []
+
+    @child.on_message()
+    async def handler(message, client, state: FSMContext):
+        seen.append((state.key.chat_id, state.key.user_id))
+
+    for chat_id in (1, 0):
+        payload = {**message_payload(chat_id=chat_id), "sender": 0}
+        await dispatcher.dispatch(frame(payload, opcode=Opcode.NOTIF_MESSAGE, cmd=Command.REQUEST))
+    assert seen == [(0, 0)]

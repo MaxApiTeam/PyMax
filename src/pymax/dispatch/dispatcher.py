@@ -304,14 +304,20 @@ class Dispatcher(Generic[ClientT]):
         *,
         apply_middleware: bool = True,
     ) -> None:
-        match event_type:
-            case EventType.MESSAGE_NEW | EventType.MESSAGE_EDIT if router.message_filter:
-                if not await self._match_filter(router.message_filter, event):
-                    return
+        router_filter: Filter[Any, ClientT] | None = None
+        if event_type in (EventType.MESSAGE_NEW, EventType.MESSAGE_EDIT):
+            router_filter = router.message_filter
+        elif event_type is EventType.CHAT_UPDATE:
+            router_filter = router.chat_filter
 
-            case EventType.CHAT_UPDATE if router.chat_filter:
-                if not await self._match_filter(router.chat_filter, event):
+        if router_filter is not None:
+            try:
+                if not await self._match_filter(router_filter, event):
                     return
+            except Exception as e:
+                if not await self.emit_error(e, event_type, event, router, None):
+                    raise
+                return
 
         for entry in router.handlers.get(event_type, []):
             try:
