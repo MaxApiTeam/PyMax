@@ -175,6 +175,8 @@ uv sync --all-groups
 uv run pre-commit install
 uv run pre-commit run --all-files
 uv run pytest
+uv run pyright
+uv run mypy src
 uv run python -c "import pymax; print(pymax.__all__)"
 uv run sphinx-build -b html docs docs/_build/html
 ```
@@ -188,10 +190,7 @@ uv run sphinx-build -b html docs docs/_build/html
 uv run sphinx-build -n -W --keep-going -b html docs docs/_build/html
 ```
 
-В сгенерированном справочнике пока остаются неразрешённые ссылки на часть
-типов, поэтому строгая проверка завершается с ошибкой даже при успешной
-генерации HTML. Эти предупреждения не отключены. Для внешних ссылок на Python
-Sphinx также нужен доступ к `docs.python.org`.
+Для проверки ссылок на стандартную библиотеку Sphinx нужен доступ к `docs.python.org`.
 
 ## Ссылки
 
