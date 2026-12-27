@@ -24,8 +24,8 @@ class StickerAttachment(CamelModel):
     :vartype width: int
     :ivar set_id: ID набора стикеров.
     :vartype set_id: int
-    :ivar time: Время или версия стикера в данных Max.
-    :vartype time: int
+    :ivar time: Время или версия стикера в данных Max, если Max его прислал.
+    :vartype time: int | None
     :ivar sticker_type: Тип стикера.
     :vartype sticker_type: str
     :ivar audio: Есть ли аудио.
@@ -43,7 +43,7 @@ class StickerAttachment(CamelModel):
     tags: list[str] | None = None
     width: int
     set_id: int | None = None
-    time: int
+    time: int | None = None
     sticker_type: str
     audio: bool
     height: int
