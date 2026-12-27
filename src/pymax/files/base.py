@@ -6,11 +6,6 @@ from io import BytesIO
 import aiofiles
 import aiohttp
 
-try:
-    from tinytag import TinyTag
-except ImportError:
-    TinyTag = None
-
 
 class BaseFile(ABC):
     def __init__(
@@ -110,12 +105,14 @@ class TimedMediaFile(BaseFile):
         if self.duration is not None:
             return self.duration
 
-        if not TinyTag:
+        try:
+            from tinytag import TinyTag
+        except ImportError as exc:
             raise RuntimeError(
                 "Automatic video duration detection requires the 'video' extra. "
                 "Install it with `uv add 'maxapi-python[video]'` "
                 "or pass duration manually."
-            )
+            ) from exc
 
         if self.raw:
             tag = TinyTag.get(

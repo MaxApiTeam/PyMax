@@ -113,6 +113,7 @@ class MessageService:
         if not text and not attachments:
             raise ValueError("Either text or attachments must be provided")
 
+        clean_text: str | None
         if text and format_text:
             clean_text, elements = Formatter.format_markdown(text)
         else:
@@ -142,6 +143,7 @@ class MessageService:
         if not attachments:
             return result
 
+        upload_result: AttachPhotoPayload | VideoAttachPayload | AttachFilePayload
         for attachment in attachments:
             if isinstance(attachment, Voice):
                 upload_result = await self.app.api.uploads.upload_voice(attachment)
@@ -249,7 +251,7 @@ class MessageService:
     ) -> Message:
         logger.info("sending message chat_id=%s text_len=%s", chat_id, len(text) if text else 0)
 
-        message, attaches = await self._prepare_message(
+        outgoing, attaches = await self._prepare_message(
             text,
             reply_to,
             attachments,
@@ -264,7 +266,7 @@ class MessageService:
 
         frame = SendMessagePayload(
             chat_id=chat_id,
-            message=message,
+            message=outgoing,
             notify=notify,
         )
 

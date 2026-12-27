@@ -120,6 +120,13 @@ def test_msgpack_codec_serializes_enums_and_decoder_normalizes_keys() -> None:
     }
 
 
+def test_tcp_payload_accepts_nil_but_rejects_non_mapping_values() -> None:
+    decoder = TcpPayloadDecoder(serializer=MsgpackPayloadCodec())
+    assert decoder.decode(msgpack.packb(None)) is None
+    with pytest.raises(ValueError, match="MessagePack mapping"):
+        decoder.decode(msgpack.packb([1, 2]))
+
+
 def test_msgpack_codec_uses_first_dict_when_stream_has_extra_data() -> None:
     codec = MsgpackPayloadCodec()
     encoded = msgpack.packb({"ok": True}, use_bin_type=True) + msgpack.packb(

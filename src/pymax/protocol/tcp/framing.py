@@ -56,6 +56,6 @@ class TcpPacketFramer:
             return None
 
         _, _, _, _, packed_len = self.HEADER_STRUCT.unpack_from(data, 0)
-        payload_len = packed_len & 0x00FFFFFF
+        payload_len: int = packed_len & 0x00FFFFFF
 
         return payload_len

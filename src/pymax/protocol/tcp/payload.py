@@ -53,14 +53,15 @@ class MsgpackPayloadCodec:
             )
 
         except msgpack.exceptions.ExtraData as e:
+            unpacked, extra = e.args
             logger.debug(
                 "msgpack extra data: unpacked_type=%s extra_len=%s extra_head=%s payload_head=%s",
-                type(e.unpacked).__name__,
-                len(e.extra),
-                e.extra[:64].hex(),
+                type(unpacked).__name__,
+                len(extra),
+                extra[:64].hex(),
                 payload_bytes[:128].hex(),
             )
-            return e.unpacked
+            return unpacked
 
         except Exception:
             logger.exception(
@@ -104,7 +105,7 @@ class TcpPayloadDecoder:
                 return key.hex()
         return key
 
-    def decode(self, payload_bytes: bytes, flags: int = 0) -> dict[str, Any]:
+    def decode(self, payload_bytes: bytes, flags: int = 0) -> dict[str, Any] | None:
         if not payload_bytes:
             return {}
 
@@ -129,5 +130,9 @@ class TcpPayloadDecoder:
                 logger.debug("tcp payload decompression failed cof=%s", flags, exc_info=True)
                 raise
 
-        result = self.serializer.decode(payload_bytes)
-        return self._normalize_keys(result)
+        result = self._normalize_keys(self.serializer.decode(payload_bytes))
+        if result is None:
+            return None
+        if not isinstance(result, dict):
+            raise ValueError("Expected a MessagePack mapping in TCP payload")
+        return result

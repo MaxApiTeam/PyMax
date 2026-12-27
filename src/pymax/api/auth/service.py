@@ -305,12 +305,12 @@ class AuthService:
 
         code = await provider.get_code(email)
 
-        frame = SendEmailCodePayload(
+        verification = SendEmailCodePayload(
             track_id=track_id,
             verify_code=code,
         )
 
-        await self.app.invoke(Opcode.AUTH_CHECK_EMAIL, frame.to_payload())
+        await self.app.invoke(Opcode.AUTH_CHECK_EMAIL, verification.to_payload())
 
         return True
 

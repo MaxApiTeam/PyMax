@@ -31,7 +31,7 @@ class VideoAttachPayload(CamelModel):
 
     @model_serializer(mode="wrap")
     def serialize_attachment(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
-        payload = handler(self)
+        payload: dict[str, Any] = handler(self)
 
         if self.type == AttachmentType.AUDIO:
             payload.pop("videoId", None)
